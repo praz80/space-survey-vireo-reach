@@ -21,8 +21,9 @@ export function stageShot(game, preset) {
   const { shot } = preset;
   if (shot === 'start') {
     game.phase = 'title';
-    game.ship.x = game.system.station.x + 90;
-    game.ship.y = game.system.station.y + 40;
+    // Park the ship clear of the title panel, beside the station.
+    game.ship.x = game.system.station.x + 260;
+    game.ship.y = game.system.station.y + 120;
     game.ship.angle = -0.6;
     // Pin the camera to frame the star, the station and the ship together.
     game.cameraFixed = true;
