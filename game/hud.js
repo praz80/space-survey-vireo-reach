@@ -130,11 +130,17 @@ export function drawMinimap(ctx, system, ship, time) {
 
 export function drawStatusLine(ctx, game) {
   const { ship, target, timeLeft } = game;
-  let text = `SPEED ${Math.round(shipSpeed(ship))} u/s`;
-  if (game.nearStation) text += '  ·  REFUELLING AT PORT MERIDIAN';
-  else if (target) text += `  ·  IN SCAN RANGE: ${target.body.name} — hold E`;
-  else if (ship.fuel <= 0) text += '  ·  OUT OF FUEL — drift to Port Meridian';
-  else if (timeLeft < 60) text += '  ·  MISSION CLOCK RUNNING LOW';
+  let text;
+  if (game.phase === 'title') text = 'Press Enter or click to launch the survey';
+  else if (game.phase === 'complete') text = `SURVEY COMPLETE — ${game.data.toLocaleString('en-US')} data banked`;
+  else if (game.phase === 'failed') text = 'MISSION FAILED — press R to fly again';
+  else {
+    text = `SPEED ${Math.round(shipSpeed(ship))} u/s`;
+    if (game.nearStation) text += '  ·  REFUELLING AT PORT MERIDIAN';
+    else if (target) text += `  ·  IN SCAN RANGE: ${target.body.name} — hold E`;
+    else if (ship.fuel <= 0) text += '  ·  OUT OF FUEL — drift to Port Meridian';
+    else if (timeLeft < 60) text += '  ·  MISSION CLOCK RUNNING LOW';
+  }
   ctx.fillStyle = 'rgba(4, 8, 18, 0.72)';
   ctx.fillRect(14, H - 40, 560, 26);
   ctx.fillStyle = '#eaf1ff';
@@ -185,15 +191,28 @@ export function drawWaypoint(ctx, waypoint) {
 }
 
 function overlay(ctx, title, lines, accent) {
-  ctx.fillStyle = 'rgba(3, 6, 14, 0.82)';
+  // A light dim keeps the world readable behind the panel; the panel
+  // itself carries the text so the game still shows through around it.
+  ctx.fillStyle = 'rgba(3, 6, 14, 0.38)';
   ctx.fillRect(0, 0, W, H);
+  const panelW = 780;
+  const panelH = 110 + lines.length * 30 + 40;
+  const px = (W - panelW) / 2;
+  const py = H / 2 - 190;
+  ctx.fillStyle = 'rgba(3, 6, 14, 0.88)';
+  ctx.strokeStyle = 'rgba(223, 232, 255, 0.25)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.roundRect(px, py, panelW, panelH, 12);
+  ctx.fill();
+  ctx.stroke();
   ctx.fillStyle = accent;
   ctx.font = '700 44px system-ui, sans-serif';
   ctx.textAlign = 'center';
-  ctx.fillText(title, W / 2, H / 2 - 90);
+  ctx.fillText(title, W / 2, py + 62);
   ctx.fillStyle = '#eaf1ff';
   ctx.font = '17px system-ui, sans-serif';
-  lines.forEach((line, i) => ctx.fillText(line, W / 2, H / 2 - 40 + i * 30));
+  lines.forEach((line, i) => ctx.fillText(line, W / 2, py + 108 + i * 30));
 }
 
 export function drawTitle(ctx, game) {

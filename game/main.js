@@ -70,6 +70,9 @@ function resetMission() {
   game.time = 0;
   game.target = null;
   game.phase = 'playing';
+  game.cameraFixed = false;
+  game.cameraOverride = null;
+  game.freezeScan = false;
   camera = { x: game.ship.x, y: game.ship.y };
   logDiscovery(game.log, game.timeLeft, 'Launched from Port Meridian — survey the Reach');
 }
@@ -108,6 +111,15 @@ function update(dt) {
       resetMission();
     }
     game.time += dt * 0.2; // slow drift behind the title
+    // The title camera pans slowly around the star so the Reach shows
+    // itself; a staged screenshot pins the camera instead.
+    if (game.cameraFixed && game.cameraOverride) {
+      camera.x = game.cameraOverride.x;
+      camera.y = game.cameraOverride.y;
+    } else {
+      camera.x = Math.cos(game.time * 0.1) * 420;
+      camera.y = Math.sin(game.time * 0.1) * 300 - 60;
+    }
     clearPressed(input);
     return;
   }
@@ -131,7 +143,7 @@ function update(dt) {
   stepShip(game.ship, controls, dt);
   setThrustHum(audio, game.ship.thrusting);
   game.target = scanTarget(game.system, game.time, game.ship);
-  const completed = stepScan(game.system, game.time, game.ship, controls.scan, dt, (body) => {
+  const completed = stepScan(game.system, game.time, game.ship, controls.scan, game.freezeScan ? 0 : dt, (body) => {
     const value = bodyValue(body);
     game.data += value;
     logDiscovery(game.log, game.timeLeft, `Scanned ${body.name}: ${body.note} +${value} data`);
@@ -165,18 +177,40 @@ function update(dt) {
 }
 
 function drawStarfield() {
-  for (const layer of game.system.starfield) {
-    const px = camera.x * layer.parallax;
-    const py = camera.y * layer.parallax;
-    for (const s of layer.stars) {
-      const sx = s.x - px;
-      const sy = s.y - py;
-      if (sx < camera.x - 700 || sx > camera.x + 700 || sy < camera.y - 500 || sy > camera.y + 500) continue;
-      const tw = 0.5 + Math.sin(game.time * 1.5 + s.twinkle) * 0.5;
-      ctx.fillStyle = `rgba(220, 232, 255, ${0.35 + tw * 0.5})`;
-      ctx.beginPath();
-      ctx.arc(sx, sy, s.r, 0, Math.PI * 2);
-      ctx.fill();
+  // Tile-hashed starfield: uniform density on screen at every parallax,
+  // deterministic from tile coordinates, so the sky never runs empty
+  // wherever the camera flies.
+  const layers = [
+    { parallax: 0.25, count: 3, size: 1.1, alpha: 0.5 },
+    { parallax: 0.55, count: 4, size: 1.5, alpha: 0.7 },
+    { parallax: 1, count: 5, size: 2.0, alpha: 1 },
+  ];
+  const tile = 420;
+  for (let li = 0; li < layers.length; li++) {
+    const layer = layers[li];
+    const ox = camera.x * layer.parallax;
+    const oy = camera.y * layer.parallax;
+    const tx0 = Math.floor((ox - 700) / tile);
+    const tx1 = Math.floor((ox + 700) / tile);
+    const ty0 = Math.floor((oy - 500) / tile);
+    const ty1 = Math.floor((oy + 500) / tile);
+    for (let tx = tx0; tx <= tx1; tx++) {
+      for (let ty = ty0; ty <= ty1; ty++) {
+        let seed = (tx * 374761393 + ty * 668265263 + li * 974634211) >>> 0;
+        const rand = () => {
+          seed = (seed * 1664525 + 1013904223) >>> 0;
+          return seed / 4294967296;
+        };
+        for (let i = 0; i < layer.count; i++) {
+          const sx = tx * tile + rand() * tile - ox + camera.x;
+          const sy = ty * tile + rand() * tile - oy + camera.y;
+          const tw = 0.5 + Math.sin(game.time * 1.5 + rand() * 6) * 0.5;
+          ctx.fillStyle = `rgba(220, 232, 255, ${(0.3 + tw * 0.55) * layer.alpha})`;
+          ctx.beginPath();
+          ctx.arc(sx, sy, layer.size * (0.7 + rand() * 0.7), 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
     }
   }
 }

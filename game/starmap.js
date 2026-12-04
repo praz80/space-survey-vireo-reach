@@ -34,19 +34,6 @@ export function generateSystem(seed) {
     spin: range(rand, -1.5, 1.5),
     shade: rand(),
   }));
-  // Three parallax starfield layers, spread wider than the system.
-  const starfield = [0.25, 0.55, 1].map((parallax) => {
-    const count = parallax === 1 ? 260 : 150;
-    return {
-      parallax,
-      stars: Array.from({ length: count }, () => ({
-        x: range(rand, -6500, 6500),
-        y: range(rand, -6500, 6500),
-        r: range(rand, 0.6, parallax === 1 ? 2.2 : 1.4),
-        twinkle: range(rand, 0, Math.PI * 2),
-      })),
-    };
-  });
   return {
     seed,
     star: { x: 0, y: 0, radius: 150 },
@@ -54,7 +41,6 @@ export function generateSystem(seed) {
     planets,
     anomalies,
     belt,
-    starfield,
   };
 }
 

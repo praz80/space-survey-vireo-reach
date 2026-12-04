@@ -24,15 +24,19 @@ export function stageShot(game, preset) {
     game.ship.x = game.system.station.x + 90;
     game.ship.y = game.system.station.y + 40;
     game.ship.angle = -0.6;
+    // Pin the camera to frame the star, the station and the ship together.
+    game.cameraFixed = true;
+    game.cameraOverride = { x: 190, y: -90 };
     return;
   }
   if (shot === 'play') {
     game.phase = 'playing';
     const kestrel = game.system.planets[2];
     const pos = planetPosition(kestrel, game.time);
-    // Park the ship just off Kestrel's limb, mid-scan, drifting slowly.
-    game.ship.x = pos.x - kestrel.radius - 120;
-    game.ship.y = pos.y + 60;
+    // Park the ship just off Kestrel's limb, mid-scan, drifting slowly —
+    // close enough that the scan ring shows.
+    game.ship.x = pos.x - kestrel.radius - 60;
+    game.ship.y = pos.y + 20;
     game.ship.vx = 14;
     game.ship.vy = -6;
     game.ship.angle = 0.25;
@@ -41,6 +45,9 @@ export function stageShot(game, preset) {
     game.timeLeft = 252;
     game.data = 1840;
     kestrel.scanProgress = 0.62;
+    // Hold the ring at 62% for the screenshot instead of letting it
+    // finish or decay while the shot is taken.
+    game.freezeScan = true;
     // Two worlds already charted, with log entries to prove it.
     const tessell = game.system.planets[0];
     const bram = game.system.planets[1];
