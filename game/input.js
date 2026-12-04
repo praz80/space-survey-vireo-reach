@@ -1,0 +1,78 @@
+// input.js — one job: keyboard + mouse input, and the click-to-fly
+// waypoint autopilot that turns the ship toward a chosen point.
+
+export function createInput() {
+  return {
+    keys: new Set(),
+    mouse: { x: 0, y: 0, clicked: false, clickWorld: null },
+    waypoint: null, // {x, y} in world coordinates, or null
+  };
+}
+
+export function attachInput(input, canvas, toWorld) {
+  window.addEventListener('keydown', (e) => {
+    if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' '].includes(e.key)) e.preventDefault();
+    input.keys.add(e.key.toLowerCase());
+  });
+  window.addEventListener('keyup', (e) => {
+    input.keys.delete(e.key.toLowerCase());
+  });
+  window.addEventListener('blur', () => input.keys.clear());
+  canvas.addEventListener('mousemove', (e) => {
+    const rect = canvas.getBoundingClientRect();
+    input.mouse.x = e.clientX - rect.left;
+    input.mouse.y = e.clientY - rect.top;
+  });
+  canvas.addEventListener('click', (e) => {
+    const rect = canvas.getBoundingClientRect();
+    const sx = e.clientX - rect.left;
+    const sy = e.clientY - rect.top;
+    input.mouse.clicked = true;
+    input.mouse.clickWorld = toWorld(sx, sy);
+    input.waypoint = { ...input.mouse.clickWorld };
+  });
+  canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+}
+
+export function keyDown(input, ...names) {
+  return names.some((n) => input.keys.has(n));
+}
+
+// Read the current control state: thrust, turn, brake, scan.
+// Autopilot: with a waypoint set, the ship turns toward it and thrusts
+// until it arrives; any manual key clears the waypoint.
+export function readControls(input, ship) {
+  const manual = keyDown(input, 'w', 'arrowup', 'a', 'arrowleft', 'd', 'arrowright', 's', 'arrowdown');
+  if (manual) input.waypoint = null;
+  let thrust = keyDown(input, 'w', 'arrowup') ? 1 : 0;
+  let turn = 0;
+  if (keyDown(input, 'a', 'arrowleft')) turn -= 1;
+  if (keyDown(input, 'd', 'arrowright')) turn += 1;
+  const brake = keyDown(input, 's', 'arrowdown');
+  if (input.waypoint && !manual) {
+    const dx = input.waypoint.x - ship.x;
+    const dy = input.waypoint.y - ship.y;
+    const dist = Math.hypot(dx, dy);
+    if (dist < 30) {
+      input.waypoint = null;
+    } else {
+      const want = Math.atan2(dy, dx);
+      let diff = want - ship.angle;
+      while (diff > Math.PI) diff -= Math.PI * 2;
+      while (diff < -Math.PI) diff += Math.PI * 2;
+      turn = Math.abs(diff) < 0.12 ? 0 : diff > 0 ? 1 : -1;
+      thrust = Math.abs(diff) < 0.6 ? 1 : 0;
+    }
+  }
+  const scan = keyDown(input, 'e') || input.mouse.clicked;
+  return { thrust, turn, brake, scan };
+}
+
+// One-shot keys the main loop consumes (pause, mute, restart, help).
+export function consumeKey(input, name) {
+  if (input.keys.has(name)) {
+    input.keys.delete(name);
+    return true;
+  }
+  return false;
+}
