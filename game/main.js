@@ -33,8 +33,8 @@ const game = {
   target: null,
   nearStation: false,
   alarmAt: 0,
-  get scannedPlanets() { return system.planets.filter((p) => p.scanned).length; },
-  get scannedAnomalies() { return system.anomalies.filter((a) => a.scanned).length; },
+  get scannedPlanets() { return this.system.planets.filter((p) => p.scanned).length; },
+  get scannedAnomalies() { return this.system.anomalies.filter((a) => a.scanned).length; },
   get elapsedText() {
     const s = Math.floor(CONFIG.missionSeconds - game.timeLeft);
     return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
