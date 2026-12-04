@@ -58,7 +58,7 @@ export function stepScan(system, time, ship, wantScan, dt, onComplete) {
         if (onComplete) onComplete(body, pos);
       }
     } else if (!body.scanned && body.scanProgress > 0) {
-      body.scanProgress = Math.max(0, body.scanProgress - dt * 0.4);
+      body.scanProgress = Math.max(0, body.scanProgress - dt * 0.25);
     }
   }
   return completed;

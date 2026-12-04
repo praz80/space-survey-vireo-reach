@@ -14,7 +14,7 @@ export function generateSystem(seed) {
     return {
       ...def,
       angle: startAngle,
-      orbitSpeed: (0.02 + 14 / def.orbit) * (index % 2 === 0 ? 1 : -1),
+      orbitSpeed: (28 / def.orbit) * (index % 2 === 0 ? 1 : -1), // every planet drifts at ~28 u/s along its orbit: fast enough to see, slow enough to chase and scan
       scanned: false,
       scanProgress: 0,
       // A few seeded surface marks so each planet reads as a place.
