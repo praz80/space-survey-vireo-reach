@@ -52,6 +52,7 @@ let camera = { x: game.ship.x, y: game.ship.y };
 // Exposed for the self-test harness: window.__game lets the headless
 // checks read state without touching the DOM.
 window.__game = game;
+window.__input = input;
 
 function toWorld(sx, sy) {
   const rect = canvas.getBoundingClientRect();
