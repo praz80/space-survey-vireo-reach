@@ -44,7 +44,7 @@ export function stageShot(game, preset) {
     game.ship.fuel = 62;
     game.ship.hull = 88;
     game.timeLeft = 252;
-    game.data = 1840;
+    game.data = 320; // Tessell 140 + Bram 180, matching the log below.
     kestrel.scanProgress = 0.62;
     // Hold the ring at 62% for the screenshot instead of letting it
     // finish or decay while the shot is taken.
@@ -64,7 +64,7 @@ export function stageShot(game, preset) {
     game.phase = 'complete';
     for (const p of game.system.planets) p.scanned = true;
     for (const a of game.system.anomalies) a.scanned = true;
-    game.data = 4260;
+    game.data = 4900; // all planets (3,000) + all anomalies (1,900).
     game.timeLeft = 41;
     game.ship.fuel = 23;
     game.ship.hull = 81;

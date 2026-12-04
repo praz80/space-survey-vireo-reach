@@ -39,10 +39,14 @@ const game = {
     const s = Math.floor(CONFIG.missionSeconds - game.timeLeft);
     return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
   },
+  // The camera, for the self-test harness (screen <-> world mapping).
+  get camera() { return camera; },
 };
 
 const input = createInput();
 const audio = createAudio();
+// The camera is a module-level binding that resetMission replaces;
+// the getter on the game object always reads the current one.
 let camera = { x: game.ship.x, y: game.ship.y };
 
 // Exposed for the self-test harness: window.__game lets the headless
