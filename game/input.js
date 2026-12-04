@@ -59,22 +59,30 @@ export function readControls(input, ship) {
     const dy = input.waypoint.y - ship.y;
     const dist = Math.hypot(dx, dy);
     const speed = Math.hypot(ship.vx, ship.vy);
-    if (dist < 30 && speed < 60) {
-      // Arrived: stop here instead of sailing past the point.
+    if (dist < 60 && speed < 25) {
+      // Arrived and settled: stop here instead of circling the point.
       input.waypoint = null;
     } else {
-      const want = Math.atan2(dy, dx);
+      // Steer the VELOCITY toward a desired velocity that points at
+      // the waypoint and shrinks as the ship closes in, so the ship
+      // brakes to a stop on the point instead of sailing past it.
+      const gain = 0.9;
+      let desVx = dx * gain;
+      let desVy = dy * gain;
+      const desSpeed = Math.hypot(desVx, desVy);
+      if (desSpeed > 300) { desVx *= 300 / desSpeed; desVy *= 300 / desSpeed; }
+      const errVx = desVx - ship.vx;
+      const errVy = desVy - ship.vy;
+      const err = Math.hypot(errVx, errVy);
+      const want = Math.atan2(errVy, errVx);
       let diff = want - ship.angle;
       while (diff > Math.PI) diff -= Math.PI * 2;
       while (diff < -Math.PI) diff += Math.PI * 2;
-      turn = Math.abs(diff) < 0.12 ? 0 : diff > 0 ? 1 : -1;
-      // Arrival controller: fly fast while far, ease off close in, and
-      // brake instead of thrusting when already moving too fast toward
-      // the point, so the ship settles on the waypoint it was sent to.
-      const along = ship.vx * Math.cos(want) + ship.vy * Math.sin(want);
-      const desiredSpeed = Math.min(300, dist * 0.9);
-      thrust = along < desiredSpeed && Math.abs(diff) < 0.6 ? 1 : 0;
-      brake = along > desiredSpeed + 40;
+      turn = err < 25 || Math.abs(diff) < 0.1 ? 0 : diff > 0 ? 1 : -1;
+      thrust = err > 25 && Math.abs(diff) < 0.7 ? 1 : 0;
+      const along = dist > 0 ? (ship.vx * dx + ship.vy * dy) / dist : 0;
+      const desiredAlong = Math.min(300, dist * gain);
+      brake = along > desiredAlong + 40 || (dist < 120 && speed > 90);
       return { thrust, turn, brake, scan: keyDown(input, 'e') || input.mouse.clicked };
     }
   }

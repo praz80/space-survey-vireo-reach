@@ -26,6 +26,8 @@ export function stepShip(ship, controls, dt) {
   ship.thrusting = controls.thrust > 0 && ship.fuel > 0;
   ship.braking = controls.brake;
   if (controls.turn !== 0) ship.angle += controls.turn * CONFIG.shipTurn * dt;
+  // Keep the heading wrapped so it never grows without bound.
+  ship.angle = Math.atan2(Math.sin(ship.angle), Math.cos(ship.angle));
   if (ship.thrusting) {
     ship.vx += Math.cos(ship.angle) * CONFIG.shipThrust * dt;
     ship.vy += Math.sin(ship.angle) * CONFIG.shipThrust * dt;
