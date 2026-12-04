@@ -53,12 +53,14 @@ export function readControls(input, ship) {
   let turn = 0;
   if (keyDown(input, 'a', 'arrowleft')) turn -= 1;
   if (keyDown(input, 'd', 'arrowright')) turn += 1;
-  const brake = keyDown(input, 's', 'arrowdown');
+  let brake = keyDown(input, 's', 'arrowdown');
   if (input.waypoint && !manual) {
     const dx = input.waypoint.x - ship.x;
     const dy = input.waypoint.y - ship.y;
     const dist = Math.hypot(dx, dy);
-    if (dist < 30) {
+    const speed = Math.hypot(ship.vx, ship.vy);
+    if (dist < 30 && speed < 60) {
+      // Arrived: stop here instead of sailing past the point.
       input.waypoint = null;
     } else {
       const want = Math.atan2(dy, dx);
@@ -66,7 +68,14 @@ export function readControls(input, ship) {
       while (diff > Math.PI) diff -= Math.PI * 2;
       while (diff < -Math.PI) diff += Math.PI * 2;
       turn = Math.abs(diff) < 0.12 ? 0 : diff > 0 ? 1 : -1;
-      thrust = Math.abs(diff) < 0.6 ? 1 : 0;
+      // Arrival controller: fly fast while far, ease off close in, and
+      // brake instead of thrusting when already moving too fast toward
+      // the point, so the ship settles on the waypoint it was sent to.
+      const along = ship.vx * Math.cos(want) + ship.vy * Math.sin(want);
+      const desiredSpeed = Math.min(300, dist * 0.9);
+      thrust = along < desiredSpeed && Math.abs(diff) < 0.6 ? 1 : 0;
+      brake = along > desiredSpeed + 40;
+      return { thrust, turn, brake, scan: keyDown(input, 'e') || input.mouse.clicked };
     }
   }
   const scan = keyDown(input, 'e') || input.mouse.clicked;
