@@ -5,8 +5,8 @@ import { CONFIG } from './config.js';
 import { generateSystem, planetPosition, scannableBodies } from './starmap.js';
 import { createShip, stepShip, drawShip, shipSpeed } from './ship.js';
 import { drawStar, drawOrbitRings, drawPlanet, drawBelt, drawAnomaly, drawStation } from './planets.js';
-import { createLog, logDiscovery, stepScan, scanTarget, distanceTo } from './scan.js';
-import { createInput, attachInput, readControls, consumeKey, keyDown } from './input.js';
+import { createLog, logDiscovery, stepScan, scanTarget, distanceTo, bodyValue } from './scan.js';
+import { createInput, attachInput, readControls, consumeKey, clearPressed } from './input.js';
 import { createAudio, playScanPing, playDiscovery, playComplete, playAlarm, setThrustHum, toggleMute } from './audio.js';
 import {
   drawTopBar, drawLogPanel, drawMinimap, drawStatusLine, drawScanRing,
@@ -103,20 +103,23 @@ function checkCollisions(dt) {
 
 function update(dt) {
   if (game.phase === 'title') {
-    if (keyDown(input, 'enter') || input.mouse.clicked) {
+    if (consumeKey(input, 'enter') || input.mouse.clicked) {
       input.mouse.clicked = false;
       resetMission();
     }
     game.time += dt * 0.2; // slow drift behind the title
+    clearPressed(input);
     return;
   }
   if (game.phase === 'paused') {
     if (consumeKey(input, 'p')) game.phase = 'playing';
     if (consumeKey(input, 'r')) resetMission();
+    clearPressed(input);
     return;
   }
   if (game.phase === 'complete' || game.phase === 'failed') {
     if (consumeKey(input, 'r')) resetMission();
+    clearPressed(input);
     return;
   }
   // Playing.
@@ -129,8 +132,9 @@ function update(dt) {
   setThrustHum(audio, game.ship.thrusting);
   game.target = scanTarget(game.system, game.time, game.ship);
   const completed = stepScan(game.system, game.time, game.ship, controls.scan, dt, (body) => {
-    game.data += body.value !== undefined ? body.value : CONFIG.anomalyBonus[body.id];
-    logDiscovery(game.log, game.timeLeft, `Scanned ${body.name}: ${body.note} +${body.value !== undefined ? body.value : CONFIG.anomalyBonus[body.id]} data`);
+    const value = bodyValue(body);
+    game.data += value;
+    logDiscovery(game.log, game.timeLeft, `Scanned ${body.name}: ${body.note} +${value} data`);
     playDiscovery(audio);
   });
   if (completed && game.target && game.target.body === completed) game.target = null;
@@ -157,6 +161,7 @@ function update(dt) {
     playComplete(audio);
     setThrustHum(audio, false);
   }
+  clearPressed(input);
 }
 
 function drawStarfield() {

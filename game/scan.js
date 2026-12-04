@@ -26,16 +26,28 @@ export function distanceTo(ax, ay, bx, by) {
   return Math.hypot(ax - bx, ay - by);
 }
 
+// Where a body sits right now. Anomalies sit still; planets drift
+// along their orbits with the world clock.
+export function bodyPosition(body, time) {
+  if (body.x !== undefined && body.y !== undefined) return { x: body.x, y: body.y };
+  const a = body.angle + body.orbitSpeed * time;
+  return { x: Math.cos(a) * body.orbit, y: Math.sin(a) * body.orbit };
+}
+
+// The survey-data value of a body: planets carry it, anomalies use the
+// per-kind bonus from the config.
+export function bodyValue(body) {
+  return body.value !== undefined ? body.value : CONFIG.anomalyBonus[body.id];
+}
+
 // Advance one scan step. `wantScan` is true while the player holds the
 // scan key or clicks a body in range. Returns the body that completed
 // this step, or null. Progress decays when the ship drifts out of range.
 export function stepScan(system, time, ship, wantScan, dt, onComplete) {
   let completed = null;
   for (const body of [...system.planets, ...system.anomalies]) {
-    const pos = body.isPlanet === false
-      ? { x: body.x, y: body.y }
-      : planetPos(system, body, time);
-    const inRange = distanceTo(ship.x, ship.y, pos.x, pos.y) <= scanRadius(body) + body.radius * 0;
+    const pos = bodyPosition(body, time);
+    const inRange = distanceTo(ship.x, ship.y, pos.x, pos.y) <= scanRadius(body);
     const scanning = wantScan && inRange && !body.scanned;
     if (scanning) {
       body.scanProgress += dt / CONFIG.scanSeconds;
@@ -52,21 +64,13 @@ export function stepScan(system, time, ship, wantScan, dt, onComplete) {
   return completed;
 }
 
-// Planet position helper kept local to this module (orbits drift with time).
-function planetPos(system, planet, time) {
-  const a = planet.angle + planet.orbitSpeed * time;
-  return { x: Math.cos(a) * planet.orbit, y: Math.sin(a) * planet.orbit };
-}
-
 // The nearest unscanned body inside scan range, if any — the scan target.
 export function scanTarget(system, time, ship) {
   let best = null;
   let bestDist = Infinity;
   for (const body of [...system.planets, ...system.anomalies]) {
     if (body.scanned) continue;
-    const pos = body.x !== undefined && body.y !== undefined && !system.planets.includes(body)
-      ? { x: body.x, y: body.y }
-      : planetPos(system, body, time);
+    const pos = bodyPosition(body, time);
     const d = distanceTo(ship.x, ship.y, pos.x, pos.y);
     if (d <= scanRadius(body) && d < bestDist) {
       bestDist = d;

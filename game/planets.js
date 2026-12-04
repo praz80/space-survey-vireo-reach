@@ -1,8 +1,6 @@
 // planets.js — one job: draw planets, the star, the belt, anomalies and
 // the station so each reads as a place in a single frame.
 
-import { CONFIG } from './config.js';
-
 function shadeColor(hex, factor) {
   const n = parseInt(hex.slice(1), 16);
   const r = Math.min(255, Math.max(0, Math.round(((n >> 16) & 255) * factor)));
@@ -189,5 +187,3 @@ export function drawStation(ctx, station, time) {
   ctx.fillText('PORT MERIDIAN · refuel', station.x, station.y - station.radius - 20);
   ctx.restore();
 }
-
-export { CONFIG };

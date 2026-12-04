@@ -3,7 +3,8 @@
 
 export function createInput() {
   return {
-    keys: new Set(),
+    keys: new Set(), // currently held keys (level)
+    pressed: new Set(), // keys pressed since the last frame (edge)
     mouse: { x: 0, y: 0, clicked: false, clickWorld: null },
     waypoint: null, // {x, y} in world coordinates, or null
   };
@@ -12,7 +13,11 @@ export function createInput() {
 export function attachInput(input, canvas, toWorld) {
   window.addEventListener('keydown', (e) => {
     if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' '].includes(e.key)) e.preventDefault();
-    input.keys.add(e.key.toLowerCase());
+    const key = e.key.toLowerCase();
+    // Edge: record the press even if the key is released before the
+    // next frame (a quick Enter tap must still launch the mission).
+    if (!input.keys.has(key)) input.pressed.add(key);
+    input.keys.add(key);
   });
   window.addEventListener('keyup', (e) => {
     input.keys.delete(e.key.toLowerCase());
@@ -69,10 +74,18 @@ export function readControls(input, ship) {
 }
 
 // One-shot keys the main loop consumes (pause, mute, restart, help).
+// Reads the edge set, so a key tapped between frames is still seen.
 export function consumeKey(input, name) {
-  if (input.keys.has(name)) {
+  if (input.pressed.has(name)) {
+    input.pressed.delete(name);
     input.keys.delete(name);
     return true;
   }
   return false;
+}
+
+// Drop unconsumed edge presses at the end of each frame, so a tap from
+// an earlier phase never leaks into the next one.
+export function clearPressed(input) {
+  input.pressed.clear();
 }
